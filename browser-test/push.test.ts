@@ -1,0 +1,192 @@
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { build } from "esbuild";
+
+import { envelope } from "../packages/web-push/dist/notification.js";
+import { generateVapidKeys } from "../packages/web-push/dist/server.js";
+
+declare const webPush: typeof import("../packages/web-push/dist/browser.js");
+
+const origin = "https://browser.invalid";
+
+const bundle = async (entry: string, globalName?: string) => {
+  const { outputFiles } = await build({
+    entryPoints: [entry],
+    platform: "browser",
+    bundle: true,
+    globalName,
+    write: false,
+  });
+
+  const [file] = outputFiles;
+
+  if (!file) {
+    throw new Error("Missing browser bundle");
+  }
+
+  return file.text;
+};
+
+const setup = async (page: Page, granted: boolean) => {
+  const context = page.context();
+  await context.grantPermissions(granted ? ["notifications"] : [], { origin });
+  const worker = await bundle("browser-test/worker.ts");
+  await context.route("**/*", async (route) => {
+    const url = route.request().url();
+
+    if (url === `${origin}/`) {
+      await route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Fixture</title>",
+      });
+    } else if (url === `${origin}/sw.js`) {
+      await route.fulfill({ contentType: "text/javascript", body: worker });
+    } else {
+      await route.abort();
+    }
+  });
+  await page.goto(`${origin}/`);
+  await page.addScriptTag({
+    content: await bundle("packages/web-push/dist/browser.js", "webPush"),
+  });
+  const session = await context.newCDPSession(page);
+  const pending = Promise.withResolvers<string>();
+  session.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+    const current = registrations.find(
+      (row) => row.scopeURL === `${origin}/` && !row.isDeleted
+    );
+
+    if (current) {
+      pending.resolve(current.registrationId);
+    }
+  });
+  await session.send("ServiceWorker.enable");
+  await page.evaluate(async () => {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      document.title = event.data;
+    });
+    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+  });
+  const registrationId = await pending.promise;
+
+  return async (data: string) => {
+    await session.send("ServiceWorker.deliverPushMessage", {
+      registrationId,
+      origin,
+      data,
+    });
+  };
+};
+
+test("a denied browser stays unsubscribed", async ({ page }) => {
+  await setup(page, false);
+  expect(await page.evaluate(() => Notification.permission)).toBe("denied");
+  const { publicKey } = await generateVapidKeys();
+
+  const result = await page.evaluate(async (key) => {
+    const registration = await navigator.serviceWorker.ready;
+    const supported = webPush.supportsWebPush();
+    const current = await webPush.currentSubscription(registration);
+    const removed = await webPush.unsubscribePush(registration);
+
+    try {
+      await webPush.subscribePush(registration, key);
+    } catch (error) {
+      if (error instanceof DOMException) {
+        return { supported, current, removed, error: error.name };
+      }
+
+      throw error;
+    }
+
+    throw new Error("Subscribed without permission");
+  }, publicKey);
+
+  expect(result).toEqual({
+    supported: true,
+    current: null,
+    removed: null,
+    error: "NotAllowedError",
+  });
+});
+
+test("Chromium shows a synthetic push and reports explicit interactions", async ({
+  page,
+}) => {
+  const deliver = await setup(page, true);
+
+  const notification = {
+    title: "Garden",
+    body: "Your basil needs water",
+    actions: [{ action: "view", title: "View" }],
+    id: "plant-1",
+    tag: "fixture",
+  };
+
+  await deliver(JSON.stringify(envelope(notification)));
+  await expect(page).toHaveTitle("shown");
+
+  const displayed = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const results = await registration.getNotifications();
+
+    return results.map((item) => ({
+      title: item.title,
+      body: item.body,
+      actions: "actions" in item ? item.actions : [],
+      tag: item.tag,
+    }));
+  });
+
+  expect(displayed).toMatchObject([
+    {
+      title: notification.title,
+      body: notification.body,
+      actions: notification.actions,
+      tag: "fixture",
+    },
+  ]);
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    registration.active?.postMessage("close");
+  });
+  await expect(page).toHaveTitle("close plant-1");
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    registration.active?.postMessage("click");
+  });
+  await expect(page).toHaveTitle("click plant-1 view");
+
+  const remaining = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const results = await registration.getNotifications();
+
+    return results.length;
+  });
+
+  expect(remaining).toBe(0);
+});
+
+test("the app can handle other senders in the same service worker", async ({
+  page,
+}) => {
+  const deliver = await setup(page, true);
+  await deliver(JSON.stringify({ title: "Another sender" }));
+  await expect(page).toHaveTitle("unhandled");
+});
+
+test("the worker ignores a push carrying a cross-origin action", async ({
+  page,
+}) => {
+  const deliver = await setup(page, true);
+  await deliver(
+    JSON.stringify(
+      envelope({
+        title: "Garden",
+        actions: [{ action: "view", title: "View", href: "//other.invalid/" }],
+      })
+    )
+  );
+  await expect(page).toHaveTitle("unhandled");
+});

@@ -1,0 +1,12 @@
+packages:
+  - packages/*
+allowBuilds:
+  esbuild: false
+  lefthook: false
+  sharp: false
+  workerd: false
+  msw: false
+pmOnFail: ignore
+minimumReleaseAge: 240
+minimumReleaseAgeStrict: false
+addMissingPeerTypes: true

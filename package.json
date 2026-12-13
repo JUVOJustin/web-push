@@ -1,0 +1,39 @@
+{
+  "name": "web-push-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preinstall": "npx only-allow pnpm",
+    "prepare": "lefthook install",
+    "build": "pnpm -r run build",
+    "check": "pnpm exec ultracite check && pnpm run build && pnpm -r run check && pnpm run check:fixtures",
+    "test": "pnpm -r run test",
+    "test:worker": "timeout -k 5s 90s vitest run --config vitest.worker.config.ts",
+    "test:browser": "timeout -k 5s 90s playwright test",
+    "fix": "ultracite fix",
+    "pack:check": "node scripts/pack-check.mjs",
+    "check:fixtures": "tsc -p browser-test/tsconfig.json && tsc -p browser-test/tsconfig.worker.json && tsc -p tsconfig.tools.json",
+    "test:changed": "pnpm -r run test:changed",
+    "verify": "pnpm run check && pnpm run test && pnpm run test:worker && pnpm run test:browser && pnpm run pack:check",
+    "demo": "pnpm run build && node packages/chat-adapter-web-push/examples/local.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@interfere/landmines": "0.1.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "lefthook": "2.2.4",
+    "only-allow": "1.2.2",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "typescript": "6.0.3",
+    "ultracite": "8.3.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.157.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@12.16.1"
+}

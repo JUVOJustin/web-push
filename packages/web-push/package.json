@@ -1,0 +1,62 @@
+{
+  "name": "@juvojustin/web-push",
+  "version": "0.1.0",
+  "description": "Send Web Push with Web Crypto, subscribe in the browser, and handle notifications in an existing service worker.",
+  "keywords": [
+    "push-notifications",
+    "service-worker",
+    "vapid",
+    "web-push",
+    "webcrypto"
+  ],
+  "homepage": "https://github.com/JUVOJustin/web-push/tree/main/packages/web-push#readme",
+  "bugs": {
+    "url": "https://github.com/JUVOJustin/web-push/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JUVOJustin/web-push.git",
+    "directory": "packages/web-push"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./service-worker": {
+      "types": "./dist/service-worker.d.ts",
+      "import": "./dist/service-worker.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.test.json",
+    "test": "timeout -k 5s 60s vitest run",
+    "test:changed": "timeout -k 5s 60s vitest run --passWithNoTests --changed",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "valibot": "^1.6.0"
+  },
+  "devDependencies": {
+    "http_ece": "1.2.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

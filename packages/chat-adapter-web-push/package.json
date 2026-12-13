@@ -1,0 +1,58 @@
+{
+  "name": "@juvojustin/chat-adapter-web-push",
+  "version": "0.1.0",
+  "description": "Outbound Web Push for Chat SDK with per-device delivery results and no persisted chat history.",
+  "keywords": [
+    "chat-adapter",
+    "chat-sdk",
+    "push-notifications",
+    "service-worker",
+    "vapid",
+    "web-push"
+  ],
+  "homepage": "https://github.com/JUVOJustin/web-push/tree/main/packages/chat-adapter-web-push#readme",
+  "bugs": {
+    "url": "https://github.com/JUVOJustin/web-push/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JUVOJustin/web-push.git",
+    "directory": "packages/chat-adapter-web-push"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/adapter.d.ts",
+      "import": "./dist/adapter.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.test.json",
+    "test": "timeout -k 5s 60s vitest run",
+    "test:changed": "timeout -k 5s 60s vitest run --passWithNoTests --changed",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "@juvojustin/web-push": "workspace:^"
+  },
+  "devDependencies": {
+    "@chat-adapter/state-memory": "4.48.0",
+    "chat": "4.48.0"
+  },
+  "peerDependencies": {
+    "chat": "^4.48.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
