@@ -7,7 +7,7 @@ Send a browser notification from Node.js or a Worker. Display it in an existing 
 | [`@juvojustin/web-push`](packages/web-push) | Browser subscription, server delivery, notification display and interaction events | Web Crypto, Fetch, `@block65/webcrypto-web-push` and Valibot |
 | [`@juvojustin/chat-adapter-web-push`](packages/chat-adapter-web-push) | Outbound posts from a Chat SDK instance | The first package and the application's `chat` peer |
 
-Both are ESM packages with TypeScript declarations. The code here is a **pre-release preview**. Use the local build until a version is available on npm.
+Both are ESM packages with TypeScript declarations. Download the [Web Push 0.1.0 archive](https://github.com/JUVOJustin/web-push/releases/download/web-push-v0.1.0/juvojustin-web-push-0.1.0.tgz) and, for Chat SDK, the [adapter 0.1.0 archive](https://github.com/JUVOJustin/web-push/releases/download/chat-adapter-web-push-v0.1.0/juvojustin-chat-adapter-web-push-0.1.0.tgz). Each [release](https://github.com/JUVOJustin/web-push/releases) includes its SHA-256 checksum.
 
 ## Run without an account or push provider
 
@@ -18,18 +18,18 @@ pnpm install --frozen-lockfile
 pnpm run demo
 ```
 
-## Try the archives in a separate project
+## Install the release archives
 
-Run `pnpm run pack:check` and copy the archives from `artifacts/` to your test project. For a standalone install, run `pnpm add ./juvojustin-web-push-0.1.0.tgz`.
+Copy the downloaded archives to your project. You can also build them from a tagged checkout with `pnpm run pack:check`. For a standalone install, run `pnpm add ./juvojustin-web-push-0.1.0.tgz`.
 
-To try the adapter before the first registry release, map its dependency to your local archive in the test project's `pnpm-workspace.yaml`.
+To install the adapter entirely from archives, map its Web Push dependency to the local file in your project's `pnpm-workspace.yaml`.
 
 ```yaml
 overrides:
   "@juvojustin/web-push": "file:./juvojustin-web-push-0.1.0.tgz"
 ```
 
-Then run `pnpm add ./juvojustin-web-push-0.1.0.tgz ./juvojustin-chat-adapter-web-push-0.1.0.tgz chat@4.48.0`. Use the actual archive filenames if the versions change. The override is only needed while testing unpublished packages.
+Then run `pnpm add ./juvojustin-web-push-0.1.0.tgz ./juvojustin-chat-adapter-web-push-0.1.0.tgz chat@4.48.0`. Use the actual archive filenames if the versions change. Remove the override when using the registry version of the dependency.
 
 ## Choose a delivery path
 
@@ -38,6 +38,12 @@ If the application already has a subscription, pass it to `send(subscription, no
 An application using Chat SDK can call `bot.getAdapter("webpush").send(...)` on a registered adapter. For standard SDK posts, `bot.thread("webpush:device_7").post(...)` looks up one opaque registration ID via an application callback. The adapter keeps no transcript, starts no session and handles no inbound chat. [See the measured state boundary](packages/chat-adapter-web-push#state-and-delivery).
 
 A push service can accept a message even if the device is offline. Opening the notification is an optional browser event. Only the application can decide that the associated content has been read.
+
+## Add personal delivery rules
+
+For an inbox, quiet periods after a post, or a delay that can be cancelled by a read signal, use [Notifications](https://github.com/JUVOJustin/notifications). Pass your initialized bot to `withNotifications`. Supply each browser as a route with `adapter: "webpush"` and a `threadId` created with `bot.getAdapter("webpush").encodeThreadId(deviceId)`. Keep push endpoints and keys in the application's registration store. [See the browser template and feedback contract](https://github.com/JUVOJustin/notifications/blob/main/docs/delivery.md#optional-feedback-and-actions).
+
+A person's channel preference and a browser's permission are separate. Check the preference when selecting recipients. Only ask the browser for permission after a user gesture and handle expired registrations independently.
 
 ## Development
 
