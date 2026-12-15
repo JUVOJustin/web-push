@@ -64,9 +64,11 @@ export const generateVapidKeys = async () => {
   return { publicKey: toBase64Url(new Uint8Array(bytes)), privateKey: d };
 };
 
+// Chromium builds without Google's API keys, such as Vivaldi, subscribe through jmt17.google.com.
 const knownPushService = ({ hostname, port }: URL) =>
   !port &&
   (hostname === "fcm.googleapis.com" ||
+    hostname === "jmt17.google.com" ||
     hostname === "updates.push.services.mozilla.com" ||
     hostname.endsWith(".push.apple.com") ||
     hostname.endsWith(".notify.windows.com"));
