@@ -2,7 +2,7 @@
 
 A small Web Push sender, a browser subscription helper and event handlers for an existing service worker. Import each part only where it runs. The application supplies the recipient and storage. No Chat SDK, database, HTTP framework or hosted relay is required.
 
-The [repository](https://github.com/JUVOJustin/web-push) includes an offline demo and local packing instructions. After publication the install command is `pnpm add @juvojustin/web-push`.
+The [repository](https://github.com/JUVOJustin/web-push) includes an offline demo and local packing instructions. Install from npm with `npm install @juvojustin/web-push@0.1.0`.
 
 ## Send to one browser
 
