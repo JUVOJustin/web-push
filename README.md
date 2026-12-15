@@ -61,9 +61,11 @@ CI has a ten-minute job limit including dependency installation. Use `pnpm --fil
 
 ## Releases
 
-A maintainer updates the version in each affected `packages/*/package.json` before release, refreshes the lockfile and runs `pnpm run verify`. The private root is never published. The adapter uses `workspace:^`, which pnpm replaces with a semver range when packing. Publish the base package first whenever the adapter needs its new version.
+Update the version in the affected `packages/*/package.json` on `main` and refresh the lockfile. Then publish a GitHub Release tagged `web-push-vX.Y.Z` or `chat-adapter-web-push-vX.Y.Z` at that commit. Mark a prerelease such as `0.2.0-beta.1` as a prerelease to publish it under the npm `next` tag. Stable releases use `latest`. The private root is never published.
 
-`pnpm run pack:check` writes installable tarballs to `artifacts/` and never uploads them. For an approved release, publish the reviewed tarball with `pnpm publish <tarball> --access public` from a clean checkout of `main` using npm authentication. Create a corresponding GitHub Release tagged `web-push-vX.Y.Z` or `chat-adapter-web-push-vX.Y.Z` at the reviewed commit. CI runs checks only.
+The [release workflow](.github/workflows/release.yml) selects the package from the tag, reruns the full verification and packs it. It then installs the tarball into an empty consumer project and publishes that same tarball with provenance. It also attaches the tarball to the release. The adapter uses `workspace:^`, which pnpm replaces with a semver range when packing. Its consumer check installs the base package from npm, so release the base package first whenever the adapter needs its new version.
+
+The npm owner of each package configures the GitHub Actions trusted publisher for `JUVOJustin/web-push`, workflow `release.yml`. No npm token is stored in the repository. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 
 ## License
 
