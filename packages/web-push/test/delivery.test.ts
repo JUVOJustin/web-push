@@ -209,6 +209,9 @@ describe("Web Push delivery", () => {
       "https://fcm.googleapis.com/a#secret",
       "https://untrusted.invalid/path",
       "https://notpush.apple.com/path",
+      "https://jmt17.google.com.attacker.invalid/a",
+      "https://jmt18.google.com/a",
+      "https://jmt17.google.com:8443/a",
       "https://fcm.googleapis.com/",
     ]) {
       expect(() => parseSubscription({ ...subscription, endpoint })).toThrow(
@@ -218,6 +221,7 @@ describe("Web Push delivery", () => {
 
     for (const host of [
       "fcm.googleapis.com",
+      "jmt17.google.com",
       "updates.push.services.mozilla.com",
       "web.push.apple.com",
       "wns.notify.windows.com",

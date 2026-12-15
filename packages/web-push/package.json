@@ -1,6 +1,6 @@
 {
   "name": "@juvojustin/web-push",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Send Web Push with Web Crypto, subscribe in the browser, and handle notifications in an existing service worker.",
   "keywords": [
     "push-notifications",
