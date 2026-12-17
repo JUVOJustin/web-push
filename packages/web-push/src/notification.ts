@@ -32,6 +32,7 @@ export interface PushNotification {
   /**
    * Replaces pending and visible notifications with this key. The sender uses the same
    * 1–32 character base64url key as the Topic header, and the service worker uses it as the tag.
+   * The push service can read Topic. Use an opaque, app-scoped key without personal data.
    */
   collapseKey?: string;
   /** Number of events represented by the newest card. Requires collapseKey and defaults to 1. */
@@ -129,7 +130,11 @@ export const parseNotification = (input: unknown) => {
 
 export const envelope = (notification: PushNotification) => ({
   kind,
-  notification,
+  // Earlier v1 workers only recognize tag.
+  notification:
+    notification.collapseKey === undefined
+      ? notification
+      : { ...notification, tag: notification.collapseKey },
 });
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- A worker shares events with other applications and payload versions.

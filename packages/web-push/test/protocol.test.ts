@@ -34,7 +34,6 @@ const payloadForBrowser = async () => {
     body: "Fresh fruit 🍐",
     href: "/pear",
     lang: "en",
-    tag: "harvest",
     collapseKey: "harvest",
     count: 3,
     silent: true,
@@ -90,9 +89,10 @@ describe("Web Push wire format", () => {
     });
 
     expect(plaintext.toString()).not.toContain(row.extraField);
-    expect(readEnvelope(JSON.parse(plaintext.toString()))).toStrictEqual(
-      notification
-    );
+    expect(readEnvelope(JSON.parse(plaintext.toString()))).toStrictEqual({
+      ...notification,
+      tag: notification.collapseKey,
+    });
   });
 
   it("uses a verifiable ES256 token scoped to the endpoint origin", async () => {

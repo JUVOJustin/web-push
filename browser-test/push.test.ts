@@ -122,6 +122,7 @@ test("Chromium shows a synthetic push and reports explicit interactions", async 
     actions: [{ action: "view", title: "View" }],
     id: "plant-1",
     tag: "fixture",
+    silent: true,
   };
 
   await deliver(JSON.stringify(envelope(notification)));
@@ -136,6 +137,7 @@ test("Chromium shows a synthetic push and reports explicit interactions", async 
       body: item.body,
       actions: "actions" in item ? item.actions : [],
       tag: item.tag,
+      silent: item.silent,
     }));
   });
 
@@ -145,6 +147,7 @@ test("Chromium shows a synthetic push and reports explicit interactions", async 
       body: notification.body,
       actions: notification.actions,
       tag: "fixture",
+      silent: true,
     },
   ]);
   await page.evaluate(async () => {
@@ -178,6 +181,7 @@ test("a collapse key replaces the card and renders the newest count and destinat
       envelope({
         id: "plant-1",
         title: "Garden",
+        actions: [{ action: "view", title: "View", href: "/first" }],
         body: "First reply",
         href: "/plants/basil",
         collapseKey: "fixture",
@@ -185,12 +189,21 @@ test("a collapse key replaces the card and renders the newest count and destinat
     )
   );
   await expect.poll(() => page.title()).toBe("shown");
+  expect(
+    await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.ready;
+      const [item] = await registration.getNotifications();
+
+      return item && "renotify" in item && item.renotify;
+    })
+  ).toBe(true);
 
   await deliver(
     JSON.stringify(
       envelope({
-        id: "plant-1",
+        id: "plant-3",
         title: "Garden",
+        actions: [{ action: "view", title: "View", href: "/third" }],
         body: "Third reply",
         href: "/plants/mint",
         collapseKey: "fixture",
@@ -210,6 +223,8 @@ test("a collapse key replaces the card and renders the newest count and destinat
           body: item.body,
           tag: item.tag,
           silent: item.silent,
+          renotify: "renotify" in item && item.renotify,
+          actionHref: item.data?.notification?.actions[0]?.href,
           href: item.data?.notification?.href,
           count: item.data?.notification?.count,
         }));
@@ -221,10 +236,17 @@ test("a collapse key replaces the card and renders the newest count and destinat
         body: "Third reply",
         tag: "fixture",
         silent: true,
+        renotify: false,
+        actionHref: "/third",
         href: "/plants/mint",
         count: 3,
       },
     ]);
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    registration.active?.postMessage("click");
+  });
+  await expect(page).toHaveTitle("click plant-3 view");
 });
 
 test("the app can handle other senders in the same service worker", async ({

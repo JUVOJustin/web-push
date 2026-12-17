@@ -178,6 +178,41 @@ describe("Web Push delivery", () => {
     ).toMatchObject({ collapseKey: "garden_mint", count: 1 });
   });
 
+  it("reads inherited delivery options for immediate delivery", async () => {
+    class Immediate {
+      readonly values = { ttl: 0, urgency: "high", topic: "fixture" } as const;
+      get ttl() {
+        return this.values.ttl;
+      }
+      get urgency() {
+        return this.values.urgency;
+      }
+      get topic() {
+        return this.values.topic;
+      }
+    }
+
+    const config = await setup();
+    const requests: Request[] = [];
+
+    const send = createPushSender({
+      ...config,
+      fetch: (request) => {
+        requests.push(request);
+
+        return Promise.resolve(new Response(null, { status: 201 }));
+      },
+    });
+
+    await send(config.subscription, message, new Immediate());
+    const headers = requests[0]?.headers;
+    expect([
+      headers?.get("ttl"),
+      headers?.get("urgency"),
+      headers?.get("topic"),
+    ]).toStrictEqual(["0", "high", "fixture"]);
+  });
+
   it("rejects a conflicting topic and leaves messages without a collapse key unchanged", async () => {
     const config = await setup();
     const requests: Request[] = [];
@@ -340,6 +375,7 @@ describe("Web Push delivery", () => {
       })),
       { ...message, collapseKey: "garden", tag: "other" },
       { ...message, count: 2 },
+      { ...message, silent: "false" },
       { ...message, collapseKey: "garden", count: 0 },
       { ...message, collapseKey: "garden", count: 1.5 },
     ];

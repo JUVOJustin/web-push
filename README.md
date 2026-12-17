@@ -55,7 +55,7 @@ A push service can accept a message even if the device is offline. Opening the n
 
 ## Replace pushes instead of collecting them
 
-Keep browser push immediate. To avoid a stack of cards for the same record, send a `collapseKey`: it is used as both the push-service `Topic` header and the browser `tag`, replaces the visible card, and carries a count and the newest destination. Set `silent` to throttle sound without dropping the update. [See the sender and service-worker fields](packages/web-push#replace-instead-of-stacking). Scheduled summaries in Notifications are meant for email and chat channels, not push.
+Keep browser push immediate. The upcoming release uses an opaque `collapseKey` to replace pending messages and visible cards for the same record. The push service can read the key. Your application supplies the count, destination and `silent` flag. [See the sender and service-worker fields](packages/web-push#replace-instead-of-stacking). Scheduled summaries in Notifications are meant for email and chat channels, not push.
 
 ## Add personal delivery rules
 

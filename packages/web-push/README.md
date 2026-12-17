@@ -95,9 +95,13 @@ To observe interactions, supply `createPushHandlers(self, { onInteraction })`. T
 
 ## Replace instead of stacking
 
-A scheduled summary is a poor fit for browser push: push is for something happening now, a delayed card loses its destination, and operating systems already summarize notifications. Keep push immediate. When several events concern the same thing, use one `collapseKey` instead of collecting them into a digest.
+These fields are unreleased. Update the service worker before enabling them on the sender. Older v1 workers receive a compatible `tag` for replacement but ignore `silent` and `count`.
 
-`collapseKey` is 1–32 letters, digits, underscores or hyphens. The sender sends the same key as the RFC 8030 `Topic` header, so the push service replaces a pending message while a device is offline. The service worker uses the same key as the notification `tag`, so a newer card replaces the visible one instead of stacking. `count` defaults to 1; when it is greater than 1, the service worker appends ` (count)` to the title. `href` stays the destination of the newest notice. Without `collapseKey`, `tag`, `topic` and all other behavior stay unchanged.
+For immediate updates about the same record, use a stable `collapseKey` of 1–32 ASCII letters, digits, underscores or hyphens. **The push service can read this key** in the [Topic header](https://www.rfc-editor.org/rfc/rfc8030.html#section-5.4). Use an opaque random identifier scoped to the application, account and record. Keep names, business identifiers and personal data out of it.
+
+The push service can replace a pending message for the same subscription and topic. The browser replaces the visible card with the same `tag`. Explicit `tag` and `topic` values must match `collapseKey` when supplied with it. Otherwise they remain independent.
+
+Your application supplies the total `count` for each update. It requires a key, defaults to 1 and appears in parentheses after the title above 1. The worker does no counting or ordering. The last card displayed determines the destination even if events arrive out of order.
 
 ```ts
 await send(subscription, {
@@ -105,12 +109,12 @@ await send(subscription, {
   title: "Garden",
   body: "Basil needs water",
   href: "/plants/basil",
-  collapseKey: "plant_basil",
+  collapseKey: "wYu8Q2gLmC7pAe4K",
   count: 3,
 });
 ```
 
-To keep only the first push in a burst audible, track the last audible time per subscription in the application and set `silent: true` for subsequent cards inside your interval. Silent cards still replace the visible card and update the count and destination. Passing `silent` also suppresses sound and vibration without a collapse key. Do not schedule summaries for Web Push in `@juvojustin/notifications`; see its [digest guidance](https://github.com/JUVOJustin/notifications/blob/main/docs/digests.md).
+To limit audible alerts, track the last audible send attempt per subscription and set `silent: true` on subsequent sends within your interval. This also works without a key. An offline device may receive only the silent replacement. Do not schedule summaries for Web Push in `@juvojustin/notifications`; see its [digest guidance](https://github.com/JUVOJustin/notifications/blob/main/docs/digests.md).
 
 ## Handle delivery
 

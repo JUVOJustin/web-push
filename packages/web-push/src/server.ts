@@ -213,18 +213,20 @@ export const createPushSender = ({
     }
 
     const parsed = parseNotification(notification);
+    const { topic, ttl, urgency } = options;
 
     if (
-      options.topic !== undefined &&
+      topic !== undefined &&
       parsed.collapseKey !== undefined &&
-      options.topic !== parsed.collapseKey
+      topic !== parsed.collapseKey
     ) {
       throw new TypeError("Topic must match the collapse key");
     }
 
     const headers = deliveryHeaders({
-      ...options,
-      topic: options.topic ?? parsed.collapseKey,
+      ttl,
+      urgency,
+      topic: topic === undefined ? parsed.collapseKey : topic,
     });
 
     const payload = new TextEncoder().encode(JSON.stringify(envelope(parsed)));
