@@ -34,7 +34,9 @@ const payloadForBrowser = async () => {
     body: "Fresh fruit 🍐",
     href: "/pear",
     lang: "en",
-    tag: "harvest",
+    collapseKey: "harvest",
+    count: 3,
+    silent: true,
     actions: [{ title: "View", action: "view", href: "/fruit" }],
   };
 
@@ -68,11 +70,17 @@ describe("Web Push wire format", () => {
       await payloadForBrowser();
 
     const encrypted = Buffer.from(await first.arrayBuffer());
-    expect(encrypted.toString()).not.toContain(notification.id);
-    expect(encrypted.byteLength).toBeLessThanOrEqual(4096);
-    expect(
-      encrypted.equals(Buffer.from(await second.arrayBuffer()))
-    ).toBeFalsy();
+    expect({
+      containsId: encrypted.toString().includes(notification.id),
+      fits: encrypted.byteLength <= 4096,
+      topic: first.headers.get("topic"),
+      differs: encrypted.equals(Buffer.from(await second.arrayBuffer())),
+    }).toStrictEqual({
+      containsId: false,
+      fits: true,
+      topic: notification.collapseKey,
+      differs: false,
+    });
 
     const plaintext = decrypt(encrypted, {
       version: "aes128gcm",
@@ -81,9 +89,10 @@ describe("Web Push wire format", () => {
     });
 
     expect(plaintext.toString()).not.toContain(row.extraField);
-    expect(readEnvelope(JSON.parse(plaintext.toString()))).toStrictEqual(
-      notification
-    );
+    expect(readEnvelope(JSON.parse(plaintext.toString()))).toStrictEqual({
+      ...notification,
+      tag: notification.collapseKey,
+    });
   });
 
   it("uses a verifiable ES256 token scoped to the endpoint origin", async () => {

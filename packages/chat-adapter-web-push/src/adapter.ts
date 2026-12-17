@@ -116,6 +116,8 @@ export const webPushNotification: (
 
 export interface WebPushAdapter extends Adapter<string, Acceptance> {
   readonly name: "webpush";
+  /** Lets notification libraries recognize a push channel and warn about scheduled summaries. */
+  readonly deliveryKind: "push";
   readonly send: PushSender;
   readonly postObject: NonNullable<Adapter<string, Acceptance>["postObject"]>;
 }
@@ -159,6 +161,7 @@ export const createWebPushAdapter: (
 
   return {
     name,
+    deliveryKind: "push",
     userName: title,
     persistThreadHistory: false,
     send,

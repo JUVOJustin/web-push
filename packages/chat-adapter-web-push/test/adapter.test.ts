@@ -136,11 +136,15 @@ describe("Chat SDK Web Push", () => {
         id: "fruit-4",
         title: "Pears",
         href: "/pear",
+        collapseKey: "pear_tree",
+        count: 2,
+        silent: true,
         actions: [{ title: "Open", action: "view" }],
       })
     );
     expect(lookups).toStrictEqual(["orchard", "orchard", "orchard"]);
     expect(requests).toHaveLength(3);
+    expect(webpush.deliveryKind).toBe("push");
     expect(messages).toMatchObject([
       { title: "Garden", body: "Harvest" },
       { title: "Garden", body: "Ripe fruit" },
@@ -148,6 +152,9 @@ describe("Chat SDK Web Push", () => {
         id: "fruit-4",
         title: "Pears",
         href: "/pear",
+        collapseKey: "pear_tree",
+        count: 2,
+        silent: true,
         actions: [{ title: "Open", action: "view" }],
       },
     ]);
