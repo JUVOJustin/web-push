@@ -1,6 +1,10 @@
 import { encryptNotification, vapidHeaders } from "@block65/webcrypto-web-push";
 
-import { envelope, parseNotification } from "./notification.js";
+import {
+  collapseKeyPattern,
+  envelope,
+  parseNotification,
+} from "./notification.js";
 import type { PushNotification } from "./notification.js";
 import { decodeKey, subscriptionData, toBase64Url } from "./subscription.js";
 import type { WebPushSubscription } from "./subscription.js";
@@ -29,7 +33,10 @@ export interface SendOptions {
   /** Time to live at the push service in seconds. Zero requests immediate delivery only. */
   ttl?: number;
   urgency?: "very-low" | "low" | "normal" | "high";
-  /** Replaces a pending message with the same topic for this subscription. */
+  /**
+   * Replaces a pending message with the same topic for this subscription.
+   * A notification's collapseKey sets the same key when this is omitted.
+   */
   topic?: string;
   signal?: AbortSignal;
 }
@@ -108,7 +115,6 @@ const validateConfig = (
   return { publicKey, privateKey, subject };
 };
 
-const topicPattern = /^[A-Za-z0-9_-]{1,32}$/u;
 const urgencies = new Set(["very-low", "low", "normal", "high"]);
 
 const deliveryHeaders = ({
@@ -132,7 +138,7 @@ const deliveryHeaders = ({
   });
 
   if (topic !== undefined) {
-    if (!topicPattern.test(topic)) {
+    if (!collapseKeyPattern.test(topic)) {
       throw new TypeError("Expected 1 to 32 base64url characters in Topic");
     }
 
@@ -206,11 +212,22 @@ export const createPushSender = ({
       return { outcome: "expired", expirationTime };
     }
 
-    const headers = deliveryHeaders(options);
+    const parsed = parseNotification(notification);
 
-    const payload = new TextEncoder().encode(
-      JSON.stringify(envelope(parseNotification(notification)))
-    );
+    if (
+      options.topic !== undefined &&
+      parsed.collapseKey !== undefined &&
+      options.topic !== parsed.collapseKey
+    ) {
+      throw new TypeError("Topic must match the collapse key");
+    }
+
+    const headers = deliveryHeaders({
+      ...options,
+      topic: options.topic ?? parsed.collapseKey,
+    });
+
+    const payload = new TextEncoder().encode(JSON.stringify(envelope(parsed)));
 
     if (payload.byteLength > 3993) {
       throw new RangeError("Web Push payload exceeds 3993 UTF-8 bytes");

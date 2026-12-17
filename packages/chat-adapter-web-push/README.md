@@ -52,7 +52,7 @@ export async function postReminder(bot: ReturnType<typeof createGardenChat>) {
 }
 ```
 
-Use `thread.post("Water the basil")` for plain text or `thread.post({ markdown: "**Basil** needs water" })` for a text rendering. `webPushNotification` preserves links, tags, language and browser actions. Its fallback on other adapters is a text summary. Thread IDs use `webpush:` followed by 1–128 letters, digits, underscores or hyphens. Keep subscription URLs and keys out of routing IDs and logs.
+Use `thread.post("Water the basil")` for plain text or `thread.post({ markdown: "**Basil** needs water" })` for a text rendering. `webPushNotification` preserves links, tags, language, browser actions, `collapseKey`, `count` and `silent`. Its fallback on other adapters is a text summary. The adapter also declares `deliveryKind: "push"` so notification libraries can warn when a scheduled summary is configured for browser push; use [replacement and silencing](https://github.com/JUVOJustin/web-push/tree/main/packages/web-push#replace-instead-of-stacking) instead. Thread IDs use `webpush:` followed by 1–128 letters, digits, underscores or hyphens. Keep subscription URLs and keys out of routing IDs and logs.
 
 ## State and delivery
 

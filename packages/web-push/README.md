@@ -89,9 +89,28 @@ self.addEventListener("notificationclose", handlers.notificationclose);
 
 The handlers call `event.waitUntil` and return a boolean synchronously. An unrecognized or invalid payload returns `false` so another handler can process it. If you have several senders, use that result to select the fallback handler. The server and worker use the same versioned envelope.
 
-`title` is required. Optional fields are `body`, `lang`, `tag`, `icon`, `badge`, `href`, `id` and `actions`. Each action needs a unique `action` and a `title`. Its optional `href` overrides the main destination. All links and icon URLs must be root-relative paths such as `/plants/basil`. The handler focuses a window showing the exact destination or opens that URL. Without a destination it closes the notification. Browsers can omit action buttons, so keep the main click useful. Avoid sensitive details on the lock screen.
+`title` is required. Optional fields are `body`, `lang`, `tag`, `icon`, `badge`, `href`, `id`, `actions`, `collapseKey`, `count` and `silent`. Each action needs a unique `action` and a `title`. Its optional `href` overrides the main destination. All links and icon URLs must be root-relative paths such as `/plants/basil`. The handler focuses a window showing the exact destination or opens that URL. Without a destination it closes the notification. Browsers can omit action buttons, so keep the main click useful. Avoid sensitive details on the lock screen.
 
 To observe interactions, supply `createPushHandlers(self, { onInteraction })`. The callback receives `{ type: "click" | "close", id?, action? }` and can return a promise. There is no automatic feedback request or read receipt. Browser support and OS behavior determine which events arrive.
+
+## Replace instead of stacking
+
+A scheduled summary is a poor fit for browser push: push is for something happening now, a delayed card loses its destination, and operating systems already summarize notifications. Keep push immediate. When several events concern the same thing, use one `collapseKey` instead of collecting them into a digest.
+
+`collapseKey` is 1–32 letters, digits, underscores or hyphens. The sender sends the same key as the RFC 8030 `Topic` header, so the push service replaces a pending message while a device is offline. The service worker uses the same key as the notification `tag`, so a newer card replaces the visible one instead of stacking. `count` defaults to 1; when it is greater than 1, the service worker appends ` (count)` to the title. `href` stays the destination of the newest notice. Without `collapseKey`, `tag`, `topic` and all other behavior stay unchanged.
+
+```ts
+await send(subscription, {
+  id: "plant-1",
+  title: "Garden",
+  body: "Basil needs water",
+  href: "/plants/basil",
+  collapseKey: "plant_basil",
+  count: 3,
+});
+```
+
+To keep only the first push in a burst audible, track the last audible time per subscription in the application and set `silent: true` for subsequent cards inside your interval. Silent cards still replace the visible card and update the count and destination. Passing `silent` also suppresses sound and vibration without a collapse key. Do not schedule summaries for Web Push in `@juvojustin/notifications`; see its [digest guidance](https://github.com/JUVOJustin/notifications/blob/main/docs/digests.md).
 
 ## Handle delivery
 
@@ -105,7 +124,7 @@ To observe interactions, supply `createPushHandlers(self, { onInteraction })`. T
 | `rejected` | Other HTTP response, including redirects | Inspect `status` and the raw `retryAfter` header. Check credentials on 401/403. |
 | `unknown` | Timeout, cancellation after dispatch, or transport failure | Avoid blind retries. The service may already have accepted the message. |
 
-The HTTP timeout defaults to 10 seconds and is configurable via `timeoutMs`. Pass an optional `signal` to `send`. `ttl` is in seconds and defaults to 300. Zero asks for immediate delivery only. `urgency` accepts `very-low`, `low`, `normal` or `high`. A `topic` of 1–32 base64url characters lets a service replace pending deliveries for one subscription. `tag` instead groups displayed notifications in the browser. Neither option implements application-level batching.
+The HTTP timeout defaults to 10 seconds and is configurable via `timeoutMs`. Pass an optional `signal` to `send`. `ttl` is in seconds and defaults to 300. Zero asks for immediate delivery only. `urgency` accepts `very-low`, `low`, `normal` or `high`. A `topic` of 1–32 base64url characters lets a service replace pending deliveries for one subscription. `tag` instead groups displayed notifications in the browser. `collapseKey` sets both with one shared key. When `topic` and `collapseKey` are both given, they must match. None of these options implement application-level batching.
 
 The sender uses [Web Crypto Web Push](https://github.com/block65/webcrypto-web-push) for encryption and VAPID. The UTF-8 envelope must fit [3993 bytes before encryption](https://www.rfc-editor.org/rfc/rfc8291.html#section-4). Use an opaque ID and load longer content after authenticated navigation. See [RFC 8030](https://www.rfc-editor.org/rfc/rfc8030.html#section-5) for push-service acceptance.
 

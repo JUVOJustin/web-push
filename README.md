@@ -53,6 +53,10 @@ An application using Chat SDK can call `bot.getAdapter("webpush").send(...)` on 
 
 A push service can accept a message even if the device is offline. Opening the notification is an optional browser event. Only the application can decide that the associated content has been read.
 
+## Replace pushes instead of collecting them
+
+Keep browser push immediate. To avoid a stack of cards for the same record, send a `collapseKey`: it is used as both the push-service `Topic` header and the browser `tag`, replaces the visible card, and carries a count and the newest destination. Set `silent` to throttle sound without dropping the update. [See the sender and service-worker fields](packages/web-push#replace-instead-of-stacking). Scheduled summaries in Notifications are meant for email and chat channels, not push.
+
 ## Add personal delivery rules
 
 For an inbox, quiet periods after a post, or a delay that can be cancelled by a read signal, install [Notifications](https://github.com/JUVOJustin/notifications#install) with `npm install @juvojustin/notifications@0.4.0`. Pass your initialized bot to `withNotifications`. Supply each browser as a route with `adapter: "webpush"` and a `threadId` created with `bot.getAdapter("webpush").encodeThreadId(deviceId)`. Keep push endpoints and keys in the application's registration store. [See the browser template and feedback contract](https://github.com/JUVOJustin/notifications/blob/main/docs/delivery.md#optional-feedback-and-actions).

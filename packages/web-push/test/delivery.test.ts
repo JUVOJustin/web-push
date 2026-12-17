@@ -141,6 +141,70 @@ describe("Web Push delivery", () => {
     }
   );
 
+  it("uses one collapse key for the Topic header and tag while the count stays in the envelope", async () => {
+    const config = await setup();
+    const requests: Request[] = [];
+
+    const send = createPushSender({
+      ...config,
+      fetch: (request) => {
+        requests.push(request);
+
+        return Promise.resolve(new Response(null, { status: 201 }));
+      },
+    });
+
+    await expect(
+      send(config.subscription, {
+        ...message,
+        href: "/gardens/mint",
+        collapseKey: "garden_mint",
+        count: 3,
+        silent: true,
+      })
+    ).resolves.toStrictEqual({ outcome: "accepted", status: 201 });
+    await expect(
+      send(
+        config.subscription,
+        { ...message, collapseKey: "garden_mint" },
+        { topic: "garden_mint" }
+      )
+    ).resolves.toStrictEqual({ outcome: "accepted", status: 201 });
+    expect(
+      requests.map((request) => request.headers.get("topic"))
+    ).toStrictEqual(["garden_mint", "garden_mint"]);
+    expect(
+      parseNotification({ ...message, collapseKey: "garden_mint" })
+    ).toMatchObject({ collapseKey: "garden_mint", count: 1 });
+  });
+
+  it("rejects a conflicting topic and leaves messages without a collapse key unchanged", async () => {
+    const config = await setup();
+    const requests: Request[] = [];
+
+    const send = createPushSender({
+      ...config,
+      fetch: (request) => {
+        requests.push(request);
+
+        return Promise.resolve(new Response(null, { status: 201 }));
+      },
+    });
+
+    await expect(
+      send(
+        config.subscription,
+        { ...message, collapseKey: "garden_mint" },
+        { topic: "garden_other" }
+      )
+    ).rejects.toThrow("Topic");
+    await expect(send(config.subscription, message)).resolves.toStrictEqual({
+      outcome: "accepted",
+      status: 201,
+    });
+    expect(requests[0]?.headers.get("topic")).toBeNull();
+  });
+
   it("validates the target, message and TTL before any HTTP request", async () => {
     const config = await setup();
     const requests: Request[] = [];
@@ -266,6 +330,38 @@ describe("Web Push delivery", () => {
     expect(() =>
       parseNotification({ ...message, actions: [action, action] })
     ).toThrow(TypeError);
+  });
+
+  it("validates collapse keys, counts and silent flags", () => {
+    const invalid = [
+      ...["", "bad key", "a".repeat(33), "ä"].map((collapseKey) => ({
+        ...message,
+        collapseKey,
+      })),
+      { ...message, collapseKey: "garden", tag: "other" },
+      { ...message, count: 2 },
+      { ...message, collapseKey: "garden", count: 0 },
+      { ...message, collapseKey: "garden", count: 1.5 },
+    ];
+
+    for (const input of invalid) {
+      expect(() => parseNotification(input)).toThrow(TypeError);
+    }
+
+    expect(
+      parseNotification({
+        ...message,
+        collapseKey: "garden",
+        tag: "garden",
+        count: 2,
+        silent: true,
+      })
+    ).toMatchObject({
+      collapseKey: "garden",
+      tag: "garden",
+      count: 2,
+      silent: true,
+    });
   });
 
   it("can load browser utilities during server rendering", () => {

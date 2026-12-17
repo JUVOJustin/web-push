@@ -168,6 +168,65 @@ test("Chromium shows a synthetic push and reports explicit interactions", async 
   expect(remaining).toBe(0);
 });
 
+test("a collapse key replaces the card and renders the newest count and destination", async ({
+  page,
+}) => {
+  const deliver = await setup(page, true);
+
+  await deliver(
+    JSON.stringify(
+      envelope({
+        id: "plant-1",
+        title: "Garden",
+        body: "First reply",
+        href: "/plants/basil",
+        collapseKey: "fixture",
+      })
+    )
+  );
+  await expect.poll(() => page.title()).toBe("shown");
+
+  await deliver(
+    JSON.stringify(
+      envelope({
+        id: "plant-1",
+        title: "Garden",
+        body: "Third reply",
+        href: "/plants/mint",
+        collapseKey: "fixture",
+        count: 3,
+        silent: true,
+      })
+    )
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.ready;
+        const results = await registration.getNotifications();
+
+        return results.map((item) => ({
+          title: item.title,
+          body: item.body,
+          tag: item.tag,
+          silent: item.silent,
+          href: item.data?.notification?.href,
+          count: item.data?.notification?.count,
+        }));
+      })
+    )
+    .toStrictEqual([
+      {
+        title: "Garden (3)",
+        body: "Third reply",
+        tag: "fixture",
+        silent: true,
+        href: "/plants/mint",
+        count: 3,
+      },
+    ]);
+});
+
 test("the app can handle other senders in the same service worker", async ({
   page,
 }) => {
