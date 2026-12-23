@@ -2,7 +2,7 @@
 
 Route outbound notifications through an existing [Chat SDK](https://chat-sdk.dev/docs/api/chat) instance. Each destination is one browser registration. For standalone sending use [`@juvojustin/web-push`](https://github.com/JUVOJustin/web-push/tree/main/packages/web-push) directly.
 
-This adapter depends on the Web Push package and uses `chat` as a peer. Install with `npm install @juvojustin/web-push@0.1.0 @juvojustin/chat-adapter-web-push@0.1.0 chat@4.48.0`. The [local example](https://github.com/JUVOJustin/web-push/blob/main/packages/chat-adapter-web-push/examples/local.mjs) runs without a provider.
+This adapter depends on the Web Push package and uses `chat` as a peer. Install with `npm install @juvojustin/web-push@0.2.0 @juvojustin/chat-adapter-web-push@0.2.0 chat@4.48.0`. The [local example](https://github.com/JUVOJustin/web-push/blob/main/packages/chat-adapter-web-push/examples/local.mjs) runs without a provider.
 
 ## Register once
 

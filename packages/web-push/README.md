@@ -2,7 +2,7 @@
 
 A small Web Push sender, a browser subscription helper and event handlers for an existing service worker. Import each part only where it runs. The application supplies the recipient and storage. No Chat SDK, database, HTTP framework or hosted relay is required.
 
-The [repository](https://github.com/JUVOJustin/web-push) includes an offline demo and local packing instructions. Install from npm with `npm install @juvojustin/web-push@0.1.0`.
+The [repository](https://github.com/JUVOJustin/web-push) includes an offline demo and local packing instructions. Install from npm with `npm install @juvojustin/web-push@0.2.0`.
 
 ## Send to one browser
 
@@ -95,7 +95,7 @@ To observe interactions, supply `createPushHandlers(self, { onInteraction })`. T
 
 ## Replace instead of stacking
 
-These fields are unreleased. Update the service worker before enabling them on the sender. Older v1 workers receive a compatible `tag` for replacement but ignore `silent` and `count`.
+These fields require version 0.2.0. Update the service worker before enabling them on the sender. Workers built with 0.1 receive a compatible `tag` for replacement but ignore `silent` and `count`.
 
 For immediate updates about the same record, use a stable `collapseKey` of 1–32 ASCII letters, digits, underscores or hyphens. **The push service can read this key** in the [Topic header](https://www.rfc-editor.org/rfc/rfc8030.html#section-5.4). Use an opaque random identifier scoped to the application, account and record. Keep names, business identifiers and personal data out of it.
 
