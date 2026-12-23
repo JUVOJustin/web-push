@@ -11,6 +11,11 @@ export interface WorkerOptions {
   onInteraction?: (event: PushInteraction) => void | Promise<void>;
 }
 
+interface PushDisplayOptions extends NotificationOptions {
+  actions?: { action: string; title: string }[];
+  renotify?: boolean;
+}
+
 interface WindowTarget {
   url: string;
   focus: () => Promise<WindowTarget>;
@@ -86,11 +91,22 @@ export const createPushHandlers = (
       return false;
     }
 
-    const { title, body, tag, lang, icon, badge, actions } = notification;
-
-    const display = {
+    const {
+      title,
       body,
       tag,
+      lang,
+      icon,
+      badge,
+      actions,
+      collapseKey,
+      count = 1,
+      silent,
+    } = notification;
+
+    const display: PushDisplayOptions = {
+      body,
+      tag: collapseKey ?? tag,
       lang,
       icon,
       badge,
@@ -101,7 +117,17 @@ export const createPushHandlers = (
       data: envelope(notification),
     };
 
-    event.waitUntil(host.registration.showNotification(title, display));
+    if (silent) {
+      display.silent = true;
+    }
+
+    if (collapseKey !== undefined) {
+      display.renotify = !silent;
+    }
+
+    const displayTitle = count > 1 ? `${title} (${String(count)})` : title;
+
+    event.waitUntil(host.registration.showNotification(displayTitle, display));
 
     return true;
   };

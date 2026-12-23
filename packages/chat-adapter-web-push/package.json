@@ -1,6 +1,6 @@
 {
   "name": "@juvojustin/chat-adapter-web-push",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Outbound Web Push for Chat SDK with per-device delivery results and no persisted chat history.",
   "keywords": [
     "chat-adapter",
